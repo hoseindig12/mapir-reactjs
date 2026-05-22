@@ -1,60 +1,55 @@
-import Mapir from "mapir-react-component";
-import mapboxGl from "mapbox-gl";
-import { useEffect, useRef } from "react";
-import "mapbox-gl/dist/mapbox-gl.css";
+// App.js
+import { useState } from "react";
 
-const Map = Mapir.setToken({
-  transformRequest: (url) => {
-    const API_KEY = process.env.REACT_APP_X_API_KEY;
-    return {
-      url: url,
-      headers: {
-        "x-api-key": API_KEY,
-        "Mapir-SDK": "reactjs",
-      },
-    };
-  },
-});
+function App() {
+  const [location, setLocation] = useState({
+    lat: null,
+    lng: null,
+    error: "",
+  });
 
-const App = () => {
-  const API_KEY = process.env.REACT_APP_X_API_KEY;
-  const rtlPluginLoaded = useRef(false);
-
-  useEffect(() => {
-    // Only load if not already loaded or loading
-    if (!rtlPluginLoaded.current) {
-      const status = mapboxGl.getRTLTextPluginStatus();
-
-      // Only load if status is "unavailable"
-      if (status === "loaded") {
-        rtlPluginLoaded.current = true;
-      } else if (status === "unavailable") {
-        mapboxGl.setRTLTextPlugin(
-          "/mapbox-gl-rtl-text.js",
-          (err) => {
-            if (err) {
-              console.error("Failed to load RTL plugin:", err);
-            } else {
-              console.log("RTL plugin loaded successfully");
-              rtlPluginLoaded.current = true;
-            }
-          },
-          true
-        );
-      }
+  const getLocation = () => {
+    // Check browser support
+    if (!navigator.geolocation) {
+      setLocation((prev) => ({
+        ...prev,
+        error: "Geolocation is not supported",
+      }));
+      return;
     }
-  }, []);
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setLocation({
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+          error: "",
+        });
+      },
+      (error) => {
+        setLocation((prev) => ({
+          ...prev,
+          error: error.message,
+        }));
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 0,
+      },
+    );
+  };
 
   return (
-    <div className="App">
-      <Mapir
-        center={[51.42047, 35.729054]}
-        Map={Map}
-        apiKey={API_KEY}
-        userLocation
-      />
+    <div style={{ padding: 20 }}>
+      <button onClick={getLocation}>Get GPS Location</button>
+
+      <h3>Latitude: {location.lat}</h3>
+      <h3>Longitude: {location.lng}</h3>
+
+      {location.error && <p>{location.error}</p>}
     </div>
   );
-};
+}
 
 export default App;
